@@ -1,0 +1,22 @@
+# Rebuilds and redeploys the site once a day, so the calendar baked into the HTML (the fallback shown
+# before the live update loads) never gets stale. The live calendar does not depend on this.
+#
+# Needs one repository secret: CLOUDFLARE_DEPLOY_HOOK_URL, the Deploy Hook URL from
+# Cloudflare dashboard > Workers & Pages > (the Worker) > Settings > Builds > Deploy Hooks.
+# The URL is a credential: anyone who has it can trigger builds.
+name: Scheduled rebuild
+on:
+  schedule:
+    - cron: '17 9 * * *' # 09:17 UTC daily
+  workflow_dispatch:
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the Cloudflare deploy hook
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "CLOUDFLARE_DEPLOY_HOOK_URL is not set" >&2; exit 1; fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$HOOK"

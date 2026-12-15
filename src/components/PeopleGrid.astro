@@ -1,0 +1,37 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	people: (CollectionEntry<'mentors'> | CollectionEntry<'students'>)[];
+	compact?: boolean;
+	left?: boolean;
+}
+const { people, compact = false, left = false } = Astro.props;
+
+const items = await Promise.all(
+	people.map(async (entry) => {
+		const { data } = entry;
+		return {
+			name: data.name,
+			subtitle: 'title' in data ? data.title : data.role,
+			photo: data.photo,
+			Bio: entry.body?.trim() ? (await render(entry)).Content : undefined,
+		};
+	}),
+);
+---
+
+<ul class:list={['people', { compact, left }]}>
+	{items.map(({ name, subtitle, photo, Bio }) => (
+		<li class="person">
+			{photo && <Image src={photo} alt={name} widths={compact ? [160, 320] : [456, 912]} sizes={compact ? '10rem' : '(min-width: 62rem) 28.5rem, 100vw'} width={compact ? 320 : 912} height={compact ? 320 : 672} />}
+			<div class="info">
+				<p class="name">{name}</p>
+				{subtitle && <p class="role">{subtitle}</p>}
+				{Bio && <div class="bio"><Bio /></div>}
+			</div>
+		</li>
+	))}
+</ul>

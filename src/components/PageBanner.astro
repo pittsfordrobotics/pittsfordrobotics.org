@@ -1,0 +1,14 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+const { title, subtitle, image, size = 'normal' } = Astro.props as { title: string; subtitle?: string; image: ImageMetadata; size?: 'normal' | 'large' };
+---
+
+<div class:list={['banner', size]}>
+	<Image src={image} alt="" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" />
+	<div class="wrap">
+		<h1>{title}</h1>
+		{subtitle && <p>{subtitle}</p>}
+	</div>
+</div>

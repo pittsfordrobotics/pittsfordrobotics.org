@@ -1,0 +1,152 @@
+# TODO: deploy the login Worker (see README) before signing in with GitHub.
+backend:
+  name: github
+  repo: pittsfordrobotics/pittsfordrobotics.org
+  branch: main # the published branch
+  base_url: https://auth.pittsfordrobotics.org
+
+# Approval workflow: every edit is saved on its own branch and opened as a pull request (a "draft").
+# Moving it to "In review" and then "Ready" and clicking Publish merges it into `main`, which deploys.
+# Cloudflare builds a preview of each draft. Who may approve is controlled by GitHub's branch
+# protection on `main` (see README, "Publishing flow").
+publish_mode: editorial_workflow
+# Top-level folders must be absolute from the repo root. Each collection below overrides them with
+# paths relative to its own folder, so uploads land in src/assets/ where Astro can optimize them.
+media_folder: /src/assets/uploads
+public_folder: /src/assets/uploads
+
+# Clean up uploaded file names (IMG 4021 (Final).JPG -> img-4021-final.jpg) and entry file names:
+# lowercase, no spaces or odd characters. Existing files are not renamed.
+media_libraries:
+  all:
+    slugify_filename: true
+  default:
+    config:
+      # Alt text can be saved per image (Edit Metadata) and is re-used the next time the image is
+      # picked, filling the "alt" field beside it. Stored in .sveltia/media/ in the repo.
+      metadata: true
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  - name: sponsors
+    label: Sponsors
+    label_singular: Sponsor
+    folder: src/content/sponsors
+    extension: md
+    format: frontmatter
+    create: true
+    slug: '{{slug}}'
+    # Relative paths so Astro can find and optimize the image.
+    media_folder: ../../assets/sponsors
+    public_folder: ../../assets/sponsors
+    summary: '{{name}} ({{tier}})'
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: tier, label: Tier, widget: select, options: [platinum, diamond, gold, silver, bronze] }
+      - { name: logo, label: Logo, widget: image }
+      - { name: url, label: Website, widget: string, required: false, pattern: ['^https?://', 'Must start with http:// or https://'] }
+      - { name: order, label: Display order within tier, widget: number, value_type: int, default: 100, hint: 'Lower numbers appear first.' }
+      - { name: body, label: About this sponsor, widget: markdown, required: false }
+
+  - name: mentors
+    label: Coaches & Mentors
+    label_singular: Coach/Mentor
+    folder: src/content/mentors
+    extension: md
+    format: frontmatter
+    create: true
+    slug: '{{slug}}'
+    media_folder: ../../assets/mentors
+    public_folder: ../../assets/mentors
+    summary: '{{name}} — {{role}}'
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: role, label: Role, widget: select, options: [coach, mentor], default: mentor }
+      - { name: title, label: Title or focus area, widget: string, required: false, hint: 'e.g. Head Coach, Mechanical Mentor' }
+      - { name: photo, label: Photo, widget: image, required: false }
+      - { name: order, label: Display order, widget: number, value_type: int, default: 100, hint: 'Lower numbers appear first.' }
+      - { name: body, label: Bio, widget: markdown, required: false }
+
+  - name: students
+    label: Students
+    label_singular: Student
+    folder: src/content/students
+    extension: md
+    format: frontmatter
+    create: true
+    slug: '{{slug}}'
+    media_folder: ../../assets/students
+    public_folder: ../../assets/students
+    summary: '{{name}}'
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: role, label: Role, widget: string, required: false }
+      - { name: subteam, label: Subteam, widget: string, required: false }
+      - { name: photo, label: Photo, widget: image, required: false }
+      - { name: order, label: Display order, widget: number, value_type: int, default: 100 }
+
+  - name: pages
+    label: Pages
+    label_singular: Page
+    folder: src/content/pages
+    extension: md
+    format: frontmatter
+    # Pages are created by programmers because each one needs a nav link.
+    create: false
+    delete: false
+    media_folder: ../../assets/pages
+    public_folder: ../../assets/pages
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: description, label: Summary for search results, widget: string, required: false }
+      - { name: subtitle, label: Banner subtitle, widget: string, required: false }
+      - { name: hero, label: Banner image, widget: image, required: false, hint: 'Shown as a darkened photo banner behind the title.' }
+      - { name: tone, label: Page background, widget: select, options: [pink, white], default: pink }
+      - { name: bannerSize, label: Banner title size, widget: select, options: [normal, large], default: normal, required: false }
+      - { name: hideTitle, label: Hide the page title, widget: boolean, default: false, required: false }
+      - name: gallery
+        label: Photo strip (home page)
+        widget: list
+        required: false
+        summary: '{{fields.alt}}'
+        fields:
+          - { name: image, label: Photo, widget: image }
+          - { name: alt, label: Photo description (alt text), widget: string, hint: 'Describe what is in the photo for people who cannot see it, e.g. "Team members in pink shirts cheering in the stands".' }
+      - name: band
+        label: Image band with overlay text
+        widget: object
+        required: false
+        fields:
+          - { name: image, label: Image, widget: image }
+          - { name: text, label: Text, widget: string }
+      - name: levels
+        label: Sponsor levels (table columns, lowest to highest)
+        widget: list
+        required: false
+        summary: '{{fields.name}} {{fields.amount}}'
+        fields:
+          - { name: name, label: Level name, widget: string }
+          - { name: amount, label: Amount, widget: string, required: false, hint: 'e.g. $1,000' }
+      - name: benefits
+        label: Sponsor benefits (table rows)
+        widget: list
+        required: false
+        summary: '{{fields.text}} (from {{fields.from}})'
+        fields:
+          - { name: text, label: Benefit, widget: string }
+          - { name: from, label: Lowest level that gets it, widget: string, hint: 'Must match a level name above, e.g. Gold. Higher levels get it too.' }
+      - { name: sectionsTitle, label: Heading above the blocks, widget: string, required: false }
+      - { name: sectionsStyle, label: Block style, widget: select, options: [cards, alternating], default: cards }
+      - name: sections
+        label: Blocks (photo with a title and text)
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: text, label: Text, widget: text }
+          - { name: image, label: Photo, widget: image, required: false }
+          - { name: alt, label: Photo description (alt text), widget: string, required: false, hint: 'Describe the photo for people who cannot see it. Required whenever a photo is added.' }
+      - { name: body, label: Content, widget: markdown }

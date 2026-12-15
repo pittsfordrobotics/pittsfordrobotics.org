@@ -1,0 +1,16 @@
+# Weekly pull requests for dependency updates (npm packages and the pinned GitHub Actions).
+# Review each one: the CI workflow builds the site and runs the tests on it first.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

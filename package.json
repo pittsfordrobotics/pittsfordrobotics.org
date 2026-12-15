@@ -1,0 +1,29 @@
+{
+  "name": "pittsfordrobotics.org",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "node --test 'test/*.test.ts'",
+    "preview:live": "npm run build && wrangler dev --port 8788",
+    "deploy": "npm run build && wrangler deploy",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@sveltia/cms": "5.7.5",
+    "astro": "^7.5.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "node-ical": "^0.27.7",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.173.1"
+  }
+}

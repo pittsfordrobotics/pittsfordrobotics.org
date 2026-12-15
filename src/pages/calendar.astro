@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import Heading from '../components/Heading.astro';
+import EventList from '../components/EventList.astro';
+import { getEvents } from '../lib/calendar';
+
+const events = await getEvents();
+---
+
+<Base title="Calendar" description="Upcoming meetings, events and competitions for FIRST Robotics Team 3181, the Pittsford Panthers.">
+	<div class="wrap">
+		<Heading title="Calendar" />
+		<EventList events={events} headingLevel={2} />
+	</div>
+</Base>

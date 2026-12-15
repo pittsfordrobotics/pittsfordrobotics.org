@@ -1,0 +1,36 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Section {
+	title: string;
+	text: string;
+	image?: ImageMetadata;
+	alt?: string;
+}
+interface Props {
+	sections: Section[];
+	style: 'cards' | 'alternating';
+	title?: string;
+}
+const { sections, style, title } = Astro.props;
+// Blank lines in the CMS text field become paragraphs.
+const Heading = title ? 'h3' : 'h2'; // blocks sit one level below the heading above them, if there is one
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+---
+
+{title && <h2 class="outreach-title">{title}</h2>}
+<div class={`sections ${style}`}>
+	{sections.map((s) => (
+		<section class="block">
+			{s.image && (
+				<Image src={s.image} alt={s.alt ?? ''} widths={[344, 688, 1004]} sizes={style === 'cards' ? '(min-width: 62rem) 21.5rem, 50vw' : '(min-width: 62rem) 31.4rem, 100vw'} width={1004} height={1004} />
+			)}
+			<div class="text">
+				<Heading class="block-title">{s.title}</Heading>
+				{style === 'alternating' && <hr class="bar dark" />}
+				{paragraphs(s.text).map((p) => <p>{p}</p>)}
+			</div>
+		</section>
+	))}
+</div>

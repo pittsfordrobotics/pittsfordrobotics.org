@@ -1,0 +1,22 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Heading from '../components/Heading.astro';
+import PeopleGrid from '../components/PeopleGrid.astro';
+
+const byOrder = <T extends { data: { order: number; name: string } }>(a: T, b: T) =>
+	a.data.order - b.data.order || a.data.name.localeCompare(b.data.name);
+
+const mentors = (await getCollection('mentors')).sort(byOrder);
+const coaches = mentors.filter((m) => m.data.role === 'coach');
+const mentorsOnly = mentors.filter((m) => m.data.role === 'mentor');
+const students = (await getCollection('students')).sort(byOrder);
+---
+
+<Base title="Coaches and Mentors" description="Meet the coaches and mentors of FIRST Robotics Team 3181, the Pittsford Panthers.">
+	<div class="wrap">
+		{coaches.length > 0 && (<><Heading title="Our Coaches" /><PeopleGrid people={coaches} /></>)}
+		{mentorsOnly.length > 0 && (<><Heading title="Our Mentors" level={coaches.length > 0 ? 2 : 1} /><PeopleGrid people={mentorsOnly} left /></>)}
+		{students.length > 0 && (<><Heading title="Our Students" level={2} /><PeopleGrid people={students} compact /></>)}
+	</div>
+</Base>

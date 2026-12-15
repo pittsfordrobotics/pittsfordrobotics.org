@@ -1,0 +1,41 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageBanner from '../components/PageBanner.astro';
+import SponsorLevels from '../components/SponsorLevels.astro';
+
+const tiers = ['platinum', 'diamond', 'gold', 'silver', 'bronze'] as const;
+const tierLabel = { platinum: 'Platinum Sponsor', diamond: 'Diamond Sponsor', gold: 'Gold Sponsor', silver: 'Silver Sponsor', bronze: 'Bronze Sponsor' } as const;
+const all = await getCollection('sponsors');
+const sponsors = tiers.flatMap((tier) =>
+	all.filter((s) => s.data.tier === tier).sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name)),
+);
+const rows = await Promise.all(sponsors.map(async (s) => ({ ...s, Body: s.body?.trim() ? (await render(s)).Content : undefined })));
+const banner = (await getCollection('pages')).find((p) => p.id === 'sponsors');
+const Closing = banner?.body?.trim() ? (await render(banner)).Content : undefined;
+---
+
+<Base title="Sponsors" tone="white" description={banner?.data.description}>
+	{banner?.data.hero && <PageBanner slot="banner" title="Sponsors" subtitle={banner.data.subtitle} image={banner.data.hero} size={banner.data.bannerSize} />}
+	<div class="wrap">
+		{!banner?.data.hero && <h1>Sponsors</h1>}
+		<h2 class="sponsors-heading">Thank you for your kind donations!</h2>
+		<hr class="bar" />
+		{rows.map(({ data, Body }) => {
+			const logo = <Image src={data.logo} alt={data.name} width={480} widths={[240, 480]} sizes="(min-width: 40rem) 30rem, 100vw" />;
+			return (
+				<section class="sponsor-row">
+					<div>
+						<h3>{data.name}</h3>
+						<p class="tier">{tierLabel[data.tier]}</p>
+						{Body && <div class="prose"><Body /></div>}
+					</div>
+					<div>{data.url ? <a href={data.url} rel="noopener">{logo}</a> : logo}</div>
+				</section>
+			);
+		})}
+		{Closing && <div class="prose closing"><Closing /></div>}
+		{banner?.data.levels && banner.data.benefits && <SponsorLevels levels={banner.data.levels} benefits={banner.data.benefits} />}
+	</div>
+</Base>

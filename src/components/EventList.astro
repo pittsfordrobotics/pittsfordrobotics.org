@@ -1,0 +1,28 @@
+---
+import type { CalendarEvent } from '../lib/calendar';
+import { eventsToHtml } from '../lib/event-format';
+
+// `events` is the list baked in at build time. In the browser, the script below swaps in a
+// fresh list from /api/events. If that fails, the baked-in list simply stays.
+const { events, limit, headingLevel = 3 } = Astro.props as { events: CalendarEvent[]; limit?: number; headingLevel?: 2 | 3 };
+---
+
+<div data-live-events data-limit={limit} data-heading-level={headingLevel} set:html={eventsToHtml(events, limit, headingLevel)} />
+
+<script>
+	import { eventsToHtml, type EventLike } from '../lib/event-format';
+
+	const lists = document.querySelectorAll<HTMLElement>('[data-live-events]');
+	if (lists.length > 0) {
+		fetch('/api/events', { headers: { accept: 'application/json' } })
+			.then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+			.then((data: { events?: EventLike[] }) => {
+				if (!Array.isArray(data.events)) throw new Error('Unexpected response');
+				for (const el of lists) {
+					const limit = Number(el.dataset.limit) || undefined;
+					el.innerHTML = eventsToHtml(data.events, limit, el.dataset.headingLevel === '2' ? 2 : 3);
+				}
+			})
+			.catch((err) => console.warn('[calendar] Live update unavailable, showing the saved list.', err));
+	}
+</script>

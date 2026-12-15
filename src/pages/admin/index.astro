@@ -1,0 +1,20 @@
+---
+// The content manager. The CMS (@sveltia/cms, pinned to an exact version in package.json) is bundled into
+// the site by the build, so no third-party script is loaded at runtime. It reads /admin/config.yml.
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Pittsford Robotics — Content Manager</title>
+	</head>
+	<body>
+		<script>
+			import { init } from '@sveltia/cms';
+			init();
+		</script>
+	</body>
+</html>

@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Heading from '../components/Heading.astro';
+import PageBanner from '../components/PageBanner.astro';
+import Sections from '../components/Sections.astro';
+
+export async function getStaticPaths() {
+	const pages = await getCollection('pages');
+	// "home" is rendered by index.astro and "sponsors" by sponsors.astro.
+	return pages.filter((p) => !['home', 'sponsors'].includes(p.id)).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { data } = entry;
+---
+
+<Base title={data.title} description={data.description} tone={data.tone}>
+	{data.hero && <PageBanner slot="banner" title={data.title} subtitle={data.subtitle} image={data.hero} size={data.bannerSize} />}
+	<div class="wrap">
+		{!data.hero && !data.hideTitle && <Heading title={data.title} />}
+		<div class={`prose floats page-${entry.id}`}><Content /></div>
+		{data.sections && data.sectionsStyle === 'alternating' && <Sections sections={data.sections} style="alternating" title={data.sectionsTitle} />}
+	</div>
+	{data.sections && data.sectionsStyle === 'cards' && (
+		<div class="wide"><Sections sections={data.sections} style="cards" title={data.sectionsTitle} /></div>
+	)}
+</Base>

@@ -1,0 +1,10 @@
+---
+// Page-level section title with the white underline. Use level 1 once per page, 2 for the rest.
+const { title, level = 1 } = Astro.props as { title: string; level?: 1 | 2 };
+const Tag = level === 1 ? 'h1' : 'h2';
+---
+
+<div class="title-block">
+	<Tag class="page-title">{title}</Tag>
+	<hr class="bar" />
+</div>

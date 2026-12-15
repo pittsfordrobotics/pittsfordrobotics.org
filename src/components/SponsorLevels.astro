@@ -1,0 +1,49 @@
+---
+// The sponsor levels table: one column per level, one row per benefit. A benefit applies from its
+// "from" level upward. Real table markup (not a picture) so it works with screen readers and search.
+interface Props {
+	levels: { name: string; amount?: string }[];
+	benefits: { text: string; from: string }[];
+}
+const { levels, benefits } = Astro.props;
+const indexOf = (name: string) => levels.findIndex((l) => l.name.trim().toLowerCase() === name.trim().toLowerCase());
+---
+
+<section class="levels" aria-labelledby="levels-title">
+	<h2 id="levels-title" class="sr-only">Sponsor levels and benefits</h2>
+	<p class="scroll-hint">Swipe sideways to see all levels.</p>
+	<div class="table-scroll" role="region" aria-labelledby="levels-title" tabindex="0">
+		<table>
+			<thead>
+				<tr>
+					<td></td>
+					{levels.map((l, i) => (
+						<th scope="col" class={`level level-${Math.min(i + 1, 7)}`}>
+							<span class="level-name">{l.name}</span>
+							{l.amount && <span class="level-amount">{l.amount}</span>}
+						</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+				{benefits.map((b) => {
+					const from = indexOf(b.from);
+					return (
+						<tr>
+							<th scope="row">{b.text}</th>
+							{levels.map((_, i) => (
+								<td class={from >= 0 && i >= from ? 'yes' : 'no'}>
+									{from >= 0 && i >= from ? (
+										<><span aria-hidden="true">✓</span><span class="sr-only">Included</span></>
+									) : (
+										<span class="sr-only">Not included</span>
+									)}
+								</td>
+							))}
+						</tr>
+					);
+				})}
+			</tbody>
+		</table>
+	</div>
+</section>

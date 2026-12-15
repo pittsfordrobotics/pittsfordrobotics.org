@@ -1,0 +1,43 @@
+---
+import { getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Sections from '../components/Sections.astro';
+import EventList from '../components/EventList.astro';
+import { getEvents } from '../lib/calendar';
+
+const home = await getEntry('pages', 'home');
+const content = home && home.body?.trim() ? await render(home) : undefined;
+const upcoming = await getEvents({ limit: 5 });
+---
+
+<Base title="Home" description={home?.data.description}>
+	{home?.data.gallery && (
+		<div class="photo-strip" slot="banner">
+			{home.data.gallery.map((g) => <Image src={g.image} alt={g.alt} widths={[480, 800, 1200]} sizes="(min-width: 48rem) 42vw, 100vw" width={1200} height={900} loading="eager" />)}
+		</div>
+	)}
+	<div class="wrap home-intro">
+		<h1>{home?.data.title}</h1>
+		{home?.data.subtitle && <p class="lede">{home.data.subtitle}</p>}
+		{content && <div class="prose center-block"><content.Content /></div>}
+	</div>
+	{home?.data.band && (
+		<div class="image-band">
+			<Image src={home.data.band.image} alt="" widths={[640, 1280, 1920]} sizes="100vw" />
+			<p>
+				{(() => { const words = home.data.band.text.split(' '); return [<span class="first">{words.slice(0, -1).join(' ')}</span>, <span class="last">{words.at(-1)}</span>]; })()}
+			</p>
+		</div>
+	)}
+	{home?.data.sections && (
+		<div class="wrap flush">
+			<Sections sections={home.data.sections} style={home.data.sectionsStyle} title={home.data.sectionsTitle} />
+		</div>
+	)}
+	<div class="wrap home-events">
+		<h2>Coming up</h2>
+		<EventList events={upcoming} limit={5} />
+		<p><a href="/calendar/">Full calendar &rarr;</a></p>
+	</div>
+</Base>
