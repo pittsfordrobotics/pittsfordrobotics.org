@@ -202,10 +202,11 @@ Until DNS is on Cloudflare, use the Worker's `workers.dev` address; switch to `a
    - Where can it be installed: **Only on this account**.
 3. **Install the App** on the organization with **Only select repositories** and choose only
    `pittsfordrobotics/pittsfordrobotics.org`. Then, in the App's settings, copy the **Client ID** and generate a **client secret**.
-4. **Set the Worker's variables** (the sign-in Worker > Settings > Variables and Secrets): `GITHUB_CLIENT_ID` (text),
-   `GITHUB_CLIENT_SECRET` (**secret**), and `ALLOWED_DOMAINS` (text): the hostnames that serve `/admin`, comma
-   separated, e.g. `pittsfordrobotics.pittsfordrobotics3181.workers.dev` now, then add `pittsfordrobotics.org` at launch.
-   Deploy.
+4. **Set the Worker's settings.** The non-secret ones are in `auth-worker/wrangler.toml` under `[vars]`:
+   `GITHUB_CLIENT_ID` (public) and `ALLOWED_DOMAINS` (the hostnames that serve `/admin`, comma separated; currently the
+   `workers.dev` address, add `pittsfordrobotics.org` at launch). Change them with a pull request. The one secret,
+   `GITHUB_CLIENT_SECRET`, is set in the dashboard (the sign-in Worker > Settings > Variables and Secrets, type
+   **Secret**) and never goes in the repo. Deploy.
 5. **Give editors access.** Create an org team (for example `Editors`) with **Write** permission on the repo and add
    people to it. Anyone with write access can sign in; they authorize the App once, on first sign-in.
 6. **Test** at `https://<site>/admin/`: Sign in with GitHub, edit something, and confirm the draft pull request, the CI check,
@@ -215,7 +216,8 @@ Until DNS is on Cloudflare, use the Worker's `workers.dev` address; switch to `a
    *replace* the GitHub App's callback URL with `https://auth.pittsfordrobotics.org/callback` (don't just add a second one;
    the first one wins, and a callback on a different address than the one that started sign-in fails with
    `CSRF_DETECTED`). In the same change set `base_url` in `public/admin/config.yml` to `https://auth.pittsfordrobotics.org`
-   and add `pittsfordrobotics.org` to `ALLOWED_DOMAINS`. Merge and deploy together so sign-in isn't broken in between.
+   and add `pittsfordrobotics.org` to `ALLOWED_DOMAINS` in `auth-worker/wrangler.toml`. Merge and deploy together so sign-in
+   isn't broken in between.
 
 If some editors can't have GitHub accounts, upstream's [Sveltia CMS Additions](https://sveltiacms.app/en/docs/additions)
 adds sign-in with a username and password. That is a heavier service (its own database); see upstream's migration notes
