@@ -1,0 +1,12 @@
+{
+  "name": "sveltia-cms-auth-deploy",
+  "private": true,
+  "type": "module",
+  "description": "Deploy wrapper for the vendored sveltia-cms-auth Worker. See README.md.",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

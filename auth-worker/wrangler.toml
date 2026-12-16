@@ -1,0 +1,12 @@
+# The sign-in helper for the content manager (/admin). It is a second Worker, deployed from this folder.
+# The name must match the Worker name in the Cloudflare dashboard (Workers Builds checks this).
+name = "sveltia-cms-auth"
+main = "src/worker.js"
+compatibility_date = "2026-11-11"
+
+# Required by `wrangler preview` if preview builds are ever enabled for this Worker (they are not needed).
+previews = { }
+
+# Keep the variables set in the dashboard (GITHUB_CLIENT_ID, ALLOWED_DOMAINS). Without this, every deploy replaces them
+# with whatever is in this file, which would erase them. Secrets are never touched by deploys.
+keep_vars = true

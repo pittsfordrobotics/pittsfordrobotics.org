@@ -1,0 +1,8 @@
+# Provenance of src/index.js. CI fails if the file no longer matches this hash, so any change to the vendored
+# code has to be a deliberate edit to this record too, visible in the pull request.
+source: https://github.com/sveltia/sveltia-cms-auth
+commit: 9b51c2d61a35fac2e432cda4414ea4d9159f06ea
+file: src/index.js
+sha256: e1c5d46db37e0386629867379d91283ee59ded9c310747559a97129270e35d9a
+license: MIT (see LICENSE)
+reviewed: 2026-12-15

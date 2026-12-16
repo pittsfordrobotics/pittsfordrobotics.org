@@ -85,6 +85,9 @@ schema treats those as "not provided", so a blank box can't break the build.
 
 ## Build-time tooling (what each piece is for)
 
+- `auth-worker/` is a separate Worker (the CMS sign-in helper), deployed on its own. It is vendored from upstream and
+  protected by a CI hash check; see `auth-worker/README.md`.
+
 - `npm run check` runs Astro's type checker (`@astrojs/check`): catches typos in props, missing fields and
   similar mistakes in `.astro` and TypeScript files. CI runs it on every pull request.
 - **Dev toolbar > Audit** (the small bar at the bottom of the page during `npm run dev`) flags common accessibility
@@ -174,15 +177,49 @@ and the Worker in `worker/` only runs for `/api/*`. Config: `wrangler.toml`. Nod
 4. Check `https://pittsfordrobotics.org/api/events` twice: the same `generatedAt` both times means the edge cache
    works (the Cache API only works on custom domains, not `workers.dev`).
 
-### 4. CMS login (GitHub OAuth through a small Worker)
-1. In the GitHub org: Settings > Developer settings > OAuth Apps > New. Callback URL:
-   `https://auth.pittsfordrobotics.org/callback`.
-2. Deploy [`sveltia-cms-auth`](https://github.com/sveltia/sveltia-cms-auth) as its own Worker, with a custom domain
-   `auth.pittsfordrobotics.org`. Secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`; and `ALLOWED_DOMAINS=pittsfordrobotics.org`.
-   Check its README for current variable names.
-3. In `public/admin/config.yml`, set `backend.repo` to `org/repo`.
-4. Test a full edit (below). Then, in `public/_headers`, change the `/admin/*` policy from
-   `Content-Security-Policy-Report-Only` to `Content-Security-Policy` once the browser console shows no violations.
+### 4. CMS login (GitHub App + the sign-in Worker in `auth-worker/`)
+
+Editors sign in to `/admin` with a GitHub account. A small second Worker (`auth-worker/`, an unmodified, reviewed copy of
+[`sveltia-cms-auth`](https://github.com/sveltia/sveltia-cms-auth); see `auth-worker/README.md`) completes the sign-in. It
+uses a **GitHub App**, which can only reach the repositories it is installed on, with just these permissions: contents
+(read/write), pull requests (read/write), metadata (read). It has no access to workflows.
+
+Until DNS is on Cloudflare, use the Worker's `workers.dev` address; switch to `auth.pittsfordrobotics.org` later (step 7).
+
+1. **Deploy the Worker.** Cloudflare > Workers & Pages > Create application > the same repo. Worker name
+   `sveltia-cms-auth`, **Path (root directory) `auth-worker`**, build command empty, deploy command `npx wrangler deploy`.
+   Its address will be `https://sveltia-cms-auth.<account-subdomain>.workers.dev`. Optionally set build watch paths so
+   changes elsewhere don't redeploy it.
+2. **Register the GitHub App** (org owner). Open
+   `https://github.com/organizations/pittsfordrobotics/settings/apps/new?name=Pittsford+Robotics+CMS+Login&url=https://github.com/pittsfordrobotics/pittsfordrobotics.org&webhook_active=false&contents=write&pull_requests=write`
+   and then check each field:
+   - Callback URL: `https://sveltia-cms-auth.<account-subdomain>.workers.dev/callback`. Keep **only one** callback URL
+     at a time: the Worker does not tell GitHub where to return, so GitHub uses the first one listed, and it must be on the
+     same address that started the sign-in (the anti-forgery cookie is set on that address).
+   - **Expire user authorization tokens: checked.** Request user authorization during installation: unchecked.
+     Device flow: unchecked. Webhook active: unchecked.
+   - Permissions: Contents read/write, Pull requests read/write, Metadata read-only, **Workflows: no access**.
+   - Where can it be installed: **Only on this account**.
+3. **Install the App** on the organization with **Only select repositories** and choose only
+   `pittsfordrobotics/pittsfordrobotics.org`. Then, in the App's settings, copy the **Client ID** and generate a **client secret**.
+4. **Set the Worker's variables** (the sign-in Worker > Settings > Variables and Secrets): `GITHUB_CLIENT_ID` (text),
+   `GITHUB_CLIENT_SECRET` (**secret**), and `ALLOWED_DOMAINS` (text): the hostnames that serve `/admin`, comma
+   separated, e.g. `pittsfordrobotics.pittsfordrobotics3181.workers.dev` now, then add `pittsfordrobotics.org` at launch.
+   Deploy.
+5. **Give editors access.** Create an org team (for example `Editors`) with **Write** permission on the repo and add
+   people to it. Anyone with write access can sign in; they authorize the App once, on first sign-in.
+6. **Test** at `https://<site>/admin/`: Sign in with GitHub, edit something, and confirm the draft pull request, the CI check,
+   the approval by a second person and the publish. Then change `/admin/*` in `public/_headers` from
+   `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` once the console shows no violations.
+7. **When the domain is on Cloudflare:** add the custom domain `auth.pittsfordrobotics.org` to the sign-in Worker, then
+   *replace* the GitHub App's callback URL with `https://auth.pittsfordrobotics.org/callback` (don't just add a second one;
+   the first one wins, and a callback on a different address than the one that started sign-in fails with
+   `CSRF_DETECTED`). In the same change set `base_url` in `public/admin/config.yml` to `https://auth.pittsfordrobotics.org`
+   and add `pittsfordrobotics.org` to `ALLOWED_DOMAINS`. Merge and deploy together so sign-in isn't broken in between.
+
+If some editors can't have GitHub accounts, upstream's [Sveltia CMS Additions](https://sveltiacms.app/en/docs/additions)
+adds sign-in with a username and password. That is a heavier service (its own database); see upstream's migration notes
+before choosing it.
 
 ## Publishing flow
 

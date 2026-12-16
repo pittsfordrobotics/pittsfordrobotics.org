@@ -17,6 +17,18 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      # The sign-in Worker in auth-worker/ is an unmodified copy of a reviewed upstream file.
+      - name: Vendored sign-in Worker still matches its recorded upstream hash
+        run: |
+          expected=$(awk '/^sha256:/ {print $2}' auth-worker/UPSTREAM)
+          actual=$(sha256sum auth-worker/src/index.js | cut -d' ' -f1)
+          if [ "$expected" != "$actual" ]; then
+            echo "auth-worker/src/index.js does not match auth-worker/UPSTREAM." >&2
+            echo "  recorded: $expected" >&2
+            echo "  actual:   $actual" >&2
+            echo "If this change is intentional, review it and update UPSTREAM in the same pull request." >&2
+            exit 1
+          fi
       - run: npm test
       # Type-checks the Astro templates and TypeScript (catches typos in props, missing fields, and so on).
       - run: npm run check

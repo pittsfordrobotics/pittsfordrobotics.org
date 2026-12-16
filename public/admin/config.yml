@@ -1,9 +1,11 @@
-# TODO: deploy the login Worker (see README) before signing in with GitHub.
+# Sign-in goes through the login Worker (auth-worker/, deployed separately). It lives on workers.dev until the
+# domain's DNS is on Cloudflare. At that point switch base_url to https://auth.pittsfordrobotics.org and REPLACE the
+# GitHub App's callback URL with https://auth.pittsfordrobotics.org/callback (one callback only; see README, step 7).
 backend:
   name: github
   repo: pittsfordrobotics/pittsfordrobotics.org
   branch: main # the published branch
-  base_url: https://auth.pittsfordrobotics.org
+  base_url: https://sveltia-cms-auth.pittsfordrobotics3181.workers.dev
 
 # Approval workflow: every edit is saved on its own branch and opened as a pull request (a "draft").
 # Moving it to "In review" and then "Ready" and clicking Publish merges it into `main`, which deploys.
