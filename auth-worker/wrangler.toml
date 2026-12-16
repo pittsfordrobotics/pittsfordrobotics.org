@@ -3,3 +3,6 @@
 name = "sveltia-cms-auth"
 main = "src/index.js"
 compatibility_date = "2026-11-11"
+
+# Required by `wrangler preview` if preview builds are ever enabled for this Worker (they are not needed).
+previews = { }

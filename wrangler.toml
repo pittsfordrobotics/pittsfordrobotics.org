@@ -4,6 +4,10 @@ name = "pittsfordrobotics"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
+# Branch and pull request previews (`wrangler preview`, run by Workers Builds) need this block, even empty.
+# Previews do not inherit production variables or secrets: set the calendar secret for previews in the dashboard.
+previews = { }
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
