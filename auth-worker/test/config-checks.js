@@ -3,14 +3,13 @@
 
 export const ALLOWED_VAR_NAMES = ['ALLOWED_DOMAINS', 'GITHUB_CLIENT_ID'];
 
-// Hosting domains shared by many unrelated people. A wildcard on one of these (e.g. *.workers.dev) would let anyone
-// else's site on that host receive an editor's token. An exact hostname on them, or a wildcard under a name that
-// belongs to us (e.g. *.pittsfordrobotics3181.workers.dev), is fine.
-const SHARED_HOSTING_SUFFIXES = [
-  'workers.dev', 'pages.dev', 'github.io', 'githubusercontent.com', 'vercel.app', 'netlify.app', 'herokuapp.com',
-  'web.app', 'firebaseapp.com', 'azurewebsites.net', 'onrender.com', 'fly.dev', 'surge.sh', 'glitch.me', 'repl.co',
-  'gitlab.io', 'readthedocs.io', 'wixsite.com', 'blogspot.com', 'appspot.com', 'ngrok.io', 'ngrok-free.app',
-];
+// Sign-in may only be allowed for sites under domains the team owns. A deny-list of "bad" domains (shared hosts, public
+// suffixes like co.uk or com.au) can never be complete, so this is an allow-list instead: every entry must be one of
+// these domains or a subdomain of one, whether it is an exact hostname or a wildcard (*.example.org).
+// To serve /admin from another domain, add it here in the same pull request that changes ALLOWED_DOMAINS.
+export const OWNED_DOMAINS = ['pittsfordrobotics.org', 'pittsfordrobotics3181.workers.dev'];
+
+const isOwned = (host) => OWNED_DOMAINS.some((owned) => host === owned || host.endsWith(`.${owned}`));
 
 const isValidLabel = (label) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(label);
 
@@ -114,8 +113,8 @@ export const configProblems = (toml) => {
 
     if (host.length > 253 || labels.length < 2 || !labels.every(isValidLabel)) {
       problems.push(`"${entry}" in ALLOWED_DOMAINS is not a valid hostname (lowercase letters, digits and hyphens; no port, scheme or path)`);
-    } else if (wildcard && SHARED_HOSTING_SUFFIXES.includes(host)) {
-      problems.push(`"${entry}" is a wildcard on a shared hosting domain: any site on ${host} could receive an editor's token`);
+    } else if (!isOwned(host)) {
+      problems.push(`"${entry}" in ALLOWED_DOMAINS is not under a domain the team owns (${OWNED_DOMAINS.join(', ')}); add the domain to OWNED_DOMAINS if that is intended`);
     }
   }
 

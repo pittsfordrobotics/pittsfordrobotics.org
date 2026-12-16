@@ -69,6 +69,13 @@ for (const [label, bad] of [
   ['a wildcard on pages.dev', good.replace('pittsfordrobotics.org', '*.pages.dev')],
   ['a wildcard on github.io', good.replace('pittsfordrobotics.org', '*.github.io')],
   ['a wildcard on a whole TLD', good.replace('pittsfordrobotics.org', '*.org')],
+  ['a wildcard on a multi-part public suffix (*.co.uk)', good.replace('pittsfordrobotics.org', '*.co.uk')],
+  ['a wildcard on another multi-part public suffix (*.com.au)', good.replace('pittsfordrobotics.org', '*.com.au')],
+  ['an exact hostname on a domain we do not own', good.replace('pittsfordrobotics.org', 'attacker.example.com')],
+  ['a look-alike that merely ends with our name', good.replace('pittsfordrobotics.org', 'evilpittsfordrobotics.org')],
+  ['a wildcard look-alike that merely ends with our name', good.replace('pittsfordrobotics.org', '*.evilpittsfordrobotics.org')],
+  ['our name used as a subdomain of someone else', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.org.attacker.example')],
+  ['one good entry hiding a bad one', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.org, attacker.co.uk')],
   ['a hostname label that starts with a hyphen', good.replace('pittsfordrobotics.org', '-x.example.org')],
   ['a hostname label that ends with a hyphen', good.replace('pittsfordrobotics.org', 'x-.example.org')],
   ['a hostname with a port', good.replace('pittsfordrobotics.org', 'example.org:8788')],
@@ -84,6 +91,7 @@ for (const [label, ok] of [
   ['an exact hostname on a shared host (our own workers.dev address)', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.pittsfordrobotics3181.workers.dev')],
   ['a wildcard under a name that belongs to us', good.replace('pittsfordrobotics.org', '*.pittsfordrobotics3181.workers.dev')],
   ['several real hostnames', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.org, www.pittsfordrobotics.org')],
+  ['a wildcard under our own domain', good.replace('pittsfordrobotics.org', '*.pittsfordrobotics.org')],
 ]) {
   test(`accepts ${label}`, () => {
     assert.deepEqual(configProblems(ok), []);

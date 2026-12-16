@@ -13,6 +13,8 @@ previews = { }
 [vars]
 # Hostnames of the sites allowed to sign in (one or more, comma separated). The Worker refuses all requests if this is
 # empty. When the custom domain goes live, add pittsfordrobotics.org (and remove the workers.dev address later).
+# CI only accepts hostnames under pittsfordrobotics.org or pittsfordrobotics3181.workers.dev; to allow another domain, add it
+# to OWNED_DOMAINS in auth-worker/test/config-checks.js in the same pull request.
 ALLOWED_DOMAINS = "pittsfordrobotics.pittsfordrobotics3181.workers.dev"
 # The GitHub App's Client ID. It is a public identifier (it appears in the sign-in URL), not a secret.
 GITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"
