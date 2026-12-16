@@ -1,0 +1,5 @@
+# The sign-in helper for the content manager (/admin). It is a second Worker, deployed from this folder.
+# The name must match the Worker name in the Cloudflare dashboard (Workers Builds checks this).
+name = "sveltia-cms-auth"
+main = "src/index.js"
+compatibility_date = "2026-11-11"
