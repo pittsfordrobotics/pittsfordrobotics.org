@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { configProblems } from './config-checks.js';
 
 const real = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-const good = `name = "x"\n[vars]\nALLOWED_DOMAINS = "pittsfordrobotics.org"\nGITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"\n`;
+const good = `name = "sveltia-cms-auth"\nmain = "src/worker.js"\ncompatibility_date = "2026-11-11"\npreviews = { }\n\n[vars]\nALLOWED_DOMAINS = "pittsfordrobotics.org"\nGITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"\n`;
 
 test('the real wrangler.toml has no problems', () => {
   assert.deepEqual(configProblems(real), []);
@@ -43,7 +43,7 @@ test('comments that merely mention the secret are fine', () => {
 });
 
 test('ordinary inline comments do not break parsing', () => {
-  const commented = `name = "x" # the Worker\n[vars] # settings\nALLOWED_DOMAINS = "pittsfordrobotics.org" # one site\nGITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"  # public\n`;
+  const commented = `name = "sveltia-cms-auth" # the Worker\nmain = "src/worker.js"\npreviews = { }\n[vars] # settings\nALLOWED_DOMAINS = "pittsfordrobotics.org" # one site\nGITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"  # public\n`;
 
   assert.deepEqual(configProblems(commented), []);
 });
@@ -95,6 +95,24 @@ for (const [label, ok] of [
 ]) {
   test(`accepts ${label}`, () => {
     assert.deepEqual(configProblems(ok), []);
+  });
+}
+
+for (const [label, bad] of [
+  ['a top-level dotted key for an environment variable', `env.production.vars.ALLOWED_DOMAINS = "*"\n${good}`],
+  ['a top-level inline table for an environment', `env = { production = { vars = { ALLOWED_DOMAINS = "*" } } }\n${good}`],
+  ['a dotted key placed after the [vars] table', `${good}env.production.vars.GITHUB_CLIENT_SECRET = "x"\n`],
+  ['an array of tables (a binding)', `${good}[[kv_namespaces]]\nbinding = "X"\nid = "y"\n`],
+  ['keep_vars, which would let dashboard values override the file', good.replace('previews = { }', 'previews = { }\nkeep_vars = true')],
+  ['a non-empty previews table', good.replace('previews = { }', 'previews = { vars = { ALLOWED_DOMAINS = "*" } }')],
+  ['an entry point that skips the fail-closed wrapper', good.replace('src/worker.js', 'src/index.js')],
+  ['a different Worker name', good.replace('sveltia-cms-auth', 'something-else')],
+  ['a non-string variable value', good.replace('"pittsfordrobotics.org"', '5')],
+  ['syntactically invalid TOML', `${good}this is = = not toml\n`],
+  ['a missing [vars] table', 'name = "sveltia-cms-auth"\nmain = "src/worker.js"\npreviews = { }\n'],
+]) {
+  test(`rejects ${label}`, () => {
+    assert.notDeepEqual(configProblems(bad), [], `expected a problem for: ${label}`);
   });
 }
 

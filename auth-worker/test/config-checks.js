@@ -1,7 +1,15 @@
 // Checks for auth-worker/wrangler.toml, kept separate from the test file so the checks themselves can be tested.
-// The goal: only two known, non-secret variables may live in the file, and nothing shaped like a secret may appear.
+//
+// The file is parsed with a real TOML parser and the *result* is compared with an allow-list, so TOML syntax tricks
+// (dotted keys, inline tables, quoted keys, comments) cannot hide anything: whatever form a setting is written in, it
+// shows up in the parsed object, and anything that is not on the list is a problem.
+import { parse } from 'smol-toml';
 
 export const ALLOWED_VAR_NAMES = ['ALLOWED_DOMAINS', 'GITHUB_CLIENT_ID'];
+
+// The only top-level settings the file may contain. Anything else (env, kv_namespaces, keep_vars, ...) must be a
+// deliberate change to this list.
+const ALLOWED_TOP_LEVEL_KEYS = ['name', 'main', 'compatibility_date', 'previews', 'vars'];
 
 // Sign-in may only be allowed for sites under domains the team owns. A deny-list of "bad" domains (shared hosts, public
 // suffixes like co.uk or com.au) can never be complete, so this is an allow-list instead: every entry must be one of
@@ -10,66 +18,8 @@ export const ALLOWED_VAR_NAMES = ['ALLOWED_DOMAINS', 'GITHUB_CLIENT_ID'];
 export const OWNED_DOMAINS = ['pittsfordrobotics.org', 'pittsfordrobotics3181.workers.dev'];
 
 const isOwned = (host) => OWNED_DOMAINS.some((owned) => host === owned || host.endsWith(`.${owned}`));
-
 const isValidLabel = (label) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(label);
-
-/**
- * Cut a trailing `# comment` off a line, ignoring any `#` inside a quoted string.
- * @param {string} line - One line of TOML.
- * @returns {string} The line without its comment.
- */
-const stripComment = (line) => {
-  let quote = '';
-
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-
-    if (quote) {
-      // Basic strings ("...") allow backslash escapes; literal strings ('...') do not.
-      if (char === '\\' && quote === '"') i += 1;
-      else if (char === quote) quote = '';
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === '#') {
-      return line.slice(0, i);
-    }
-  }
-
-  return line;
-};
-
-// Comments are ignored when reading names and values (the file's own comments mention GITHUB_CLIENT_SECRET to warn
-// people off). They are NOT ignored when looking for secret-shaped values: a secret in a comment is still committed.
-const withoutComments = (toml) =>
-  toml
-    .split('\n')
-    .map(stripComment)
-    .filter((line) => line.trim() !== '')
-    .join('\n');
-
-const unquote = (text) => text.trim().replace(/^(["'])(.*)\1$/s, '$2');
-
-/**
- * Read the entries of a plain `[vars]` table.
- * @param {string} toml - File contents.
- * @returns {Record<string, string>} Variable names and their (unquoted) values.
- */
-export const parseVars = (toml) => {
-  const vars = {};
-  let inVars = false;
-
-  for (const line of withoutComments(toml).split('\n')) {
-    if (/^\s*\[/.test(line)) {
-      inVars = /^\s*\[\s*vars\s*\]\s*$/.test(line);
-    } else if (inVars && line.includes('=')) {
-      const [key, ...rest] = line.split('=');
-
-      vars[unquote(key)] = unquote(rest.join('='));
-    }
-  }
-
-  return vars;
-};
+const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * Find anything in the config that should not be there.
@@ -77,31 +27,45 @@ export const parseVars = (toml) => {
  * @returns {string[]} Problems found; empty if the file is fine.
  */
 export const configProblems = (toml) => {
+  /** @type {Record<string, unknown>} */
+  let config;
+
+  try {
+    config = parse(toml);
+  } catch (error) {
+    return [`wrangler.toml is not valid TOML: ${error instanceof Error ? error.message : error}`];
+  }
+
   const problems = [];
-  const text = withoutComments(toml);
-  const vars = parseVars(toml);
 
-  // Environments are not used. An [env.*] table could carry its own, unchecked variables.
-  if (/^\s*\[\[?\s*"?'?env\b/m.test(text)) problems.push('[env.*] tables are not allowed: environments are not used, and they could override the checked variables');
-
-  // Variables may only be declared in a plain [vars] table (not inline, dotted or per-environment), and only these two.
-  if (/^\s*"?'?vars"?'?\s*[.=]/m.test(text) || /^\s*\[\s*(env\.[^\]]*\.)?"?vars[."\]]/m.test(text.replace(/^\s*\[\s*vars\s*\]\s*$/gm, ''))) {
-    problems.push('variables must be declared only in a plain [vars] table');
+  for (const key of Object.keys(config)) {
+    if (!ALLOWED_TOP_LEVEL_KEYS.includes(key)) {
+      problems.push(`unexpected setting "${key}" (allowed: ${ALLOWED_TOP_LEVEL_KEYS.join(', ')}); environments and bindings are not used here`);
+    }
   }
 
-  for (const name of Object.keys(vars)) {
-    if (!ALLOWED_VAR_NAMES.includes(name)) problems.push(`unexpected variable "${name}" (only ${ALLOWED_VAR_NAMES.join(', ')} may be set here)`);
+  // The entry point must stay the wrapper that fails closed, never the unwrapped upstream file.
+  if (config.name !== 'sveltia-cms-auth') problems.push('name must be "sveltia-cms-auth" (it has to match the Worker in Cloudflare)');
+  if (config.main !== 'src/worker.js') problems.push('main must be "src/worker.js": pointing it at src/index.js would skip the fail-closed wrapper');
+  if (!isPlainObject(config.previews) || Object.keys(config.previews).length > 0) problems.push('previews must be an empty table (previews = { })');
+
+  const vars = isPlainObject(config.vars) ? config.vars : {};
+
+  if (!isPlainObject(config.vars)) problems.push('a [vars] table is required');
+
+  for (const [name, value] of Object.entries(vars)) {
+    if (!ALLOWED_VAR_NAMES.includes(name)) {
+      problems.push(`unexpected variable "${name}" (only ${ALLOWED_VAR_NAMES.join(', ')} may be set here; secrets belong in the Cloudflare dashboard)`);
+    } else if (typeof value !== 'string') {
+      problems.push(`${name} must be a string`);
+    }
   }
 
-  // Secret-shaped names anywhere, with or without quotes, in any case.
-  if (/(secret|token|password|private[_ -]?key|credential)\w*["']?\s*=/i.test(text)) {
-    problems.push('a setting with a secret-like name is set in the file; secrets belong in the Cloudflare dashboard');
-  }
-
-  // Secret-shaped values: a client secret is 40 hex characters. Checked against the raw file, comments included.
+  // Secret-shaped values: a client secret is 40 hex characters. Checked against the raw file, comments included,
+  // because a credential in a comment is still committed.
   if (/\b[0-9a-f]{40}\b/i.test(toml)) problems.push('a 40-character hex string (the shape of a client secret) is in the file, possibly in a comment');
 
-  const domains = (vars.ALLOWED_DOMAINS ?? '').split(',').map((entry) => entry.trim()).filter(Boolean);
+  const domains = (typeof vars.ALLOWED_DOMAINS === 'string' ? vars.ALLOWED_DOMAINS : '').split(',').map((entry) => entry.trim()).filter(Boolean);
 
   if (domains.length === 0) problems.push('ALLOWED_DOMAINS must list at least one hostname');
   if (domains.includes('*')) problems.push('ALLOWED_DOMAINS must not be a bare wildcard');
@@ -118,7 +82,7 @@ export const configProblems = (toml) => {
     }
   }
 
-  if (!/^Iv[0-9A-Za-z]{18,}$/.test(vars.GITHUB_CLIENT_ID ?? '')) problems.push('GITHUB_CLIENT_ID does not look like a GitHub App client ID');
+  if (!/^Iv[0-9A-Za-z]{18,}$/.test(String(vars.GITHUB_CLIENT_ID ?? ''))) problems.push('GITHUB_CLIENT_ID does not look like a GitHub App client ID');
 
   return problems;
 };
