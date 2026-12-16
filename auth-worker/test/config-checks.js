@@ -3,11 +3,38 @@
 
 export const ALLOWED_VAR_NAMES = ['ALLOWED_DOMAINS', 'GITHUB_CLIENT_ID'];
 
-// Comments are ignored (the file's own comments mention GITHUB_CLIENT_SECRET to warn people off).
+/**
+ * Cut a trailing `# comment` off a line, ignoring any `#` inside a quoted string.
+ * @param {string} line - One line of TOML.
+ * @returns {string} The line without its comment.
+ */
+const stripComment = (line) => {
+  let quote = '';
+
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+
+    if (quote) {
+      // Basic strings ("...") allow backslash escapes; literal strings ('...') do not.
+      if (char === '\\' && quote === '"') i += 1;
+      else if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '#') {
+      return line.slice(0, i);
+    }
+  }
+
+  return line;
+};
+
+// Comments are ignored when reading names and values (the file's own comments mention GITHUB_CLIENT_SECRET to warn
+// people off). They are NOT ignored when looking for secret-shaped values: a secret in a comment is still committed.
 const withoutComments = (toml) =>
   toml
     .split('\n')
-    .filter((line) => !/^\s*#/.test(line))
+    .map(stripComment)
+    .filter((line) => line.trim() !== '')
     .join('\n');
 
 const unquote = (text) => text.trim().replace(/^(["'])(.*)\1$/s, '$2');
@@ -58,8 +85,8 @@ export const configProblems = (toml) => {
     problems.push('a setting with a secret-like name is set in the file; secrets belong in the Cloudflare dashboard');
   }
 
-  // Secret-shaped values: a client secret is 40 hex characters.
-  if (/\b[0-9a-f]{40}\b/i.test(text)) problems.push('a 40-character hex string (the shape of a client secret) is in the file');
+  // Secret-shaped values: a client secret is 40 hex characters. Checked against the raw file, comments included.
+  if (/\b[0-9a-f]{40}\b/i.test(toml)) problems.push('a 40-character hex string (the shape of a client secret) is in the file, possibly in a comment');
 
   const domains = (vars.ALLOWED_DOMAINS ?? '').split(',').map((entry) => entry.trim()).filter(Boolean);
 

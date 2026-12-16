@@ -41,3 +41,27 @@ for (const [label, bad] of [
 test('comments that merely mention the secret are fine', () => {
   assert.deepEqual(configProblems(`# Never put GITHUB_CLIENT_SECRET = "..." here\n${good}`), []);
 });
+
+test('ordinary inline comments do not break parsing', () => {
+  const commented = `name = "x" # the Worker\n[vars] # settings\nALLOWED_DOMAINS = "pittsfordrobotics.org" # one site\nGITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"  # public\n`;
+
+  assert.deepEqual(configProblems(commented), []);
+});
+
+test('a # inside a quoted value is not treated as a comment', () => {
+  assert.notDeepEqual(configProblems(good.replace('pittsfordrobotics.org', 'pittsfordrobotics.org#evil')), [], 'the # makes it not a hostname');
+});
+
+for (const [label, bad] of [
+  ['in a full-line comment', `# ${HEX}\n${good}`],
+  ['in an inline comment', good.replace('"pittsfordrobotics.org"', `"pittsfordrobotics.org" # ${HEX}`)],
+  ['in an uppercase full-line comment', `# ${HEX.toUpperCase()}\n${good}`],
+]) {
+  test(`rejects a client-secret-shaped value ${label}`, () => {
+    assert.notDeepEqual(configProblems(bad), []);
+  });
+}
+
+test('a secret-like key hidden after an inline comment marker on another line is still found', () => {
+  assert.notDeepEqual(configProblems(`${good}"GITHUB_CLIENT_SECRET" = "abc" # oops\n`), []);
+});
