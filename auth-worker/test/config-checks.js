@@ -3,6 +3,17 @@
 
 export const ALLOWED_VAR_NAMES = ['ALLOWED_DOMAINS', 'GITHUB_CLIENT_ID'];
 
+// Hosting domains shared by many unrelated people. A wildcard on one of these (e.g. *.workers.dev) would let anyone
+// else's site on that host receive an editor's token. An exact hostname on them, or a wildcard under a name that
+// belongs to us (e.g. *.pittsfordrobotics3181.workers.dev), is fine.
+const SHARED_HOSTING_SUFFIXES = [
+  'workers.dev', 'pages.dev', 'github.io', 'githubusercontent.com', 'vercel.app', 'netlify.app', 'herokuapp.com',
+  'web.app', 'firebaseapp.com', 'azurewebsites.net', 'onrender.com', 'fly.dev', 'surge.sh', 'glitch.me', 'repl.co',
+  'gitlab.io', 'readthedocs.io', 'wixsite.com', 'blogspot.com', 'appspot.com', 'ngrok.io', 'ngrok-free.app',
+];
+
+const isValidLabel = (label) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(label);
+
 /**
  * Cut a trailing `# comment` off a line, ignoring any `#` inside a quoted string.
  * @param {string} line - One line of TOML.
@@ -71,6 +82,9 @@ export const configProblems = (toml) => {
   const text = withoutComments(toml);
   const vars = parseVars(toml);
 
+  // Environments are not used. An [env.*] table could carry its own, unchecked variables.
+  if (/^\s*\[\[?\s*"?'?env\b/m.test(text)) problems.push('[env.*] tables are not allowed: environments are not used, and they could override the checked variables');
+
   // Variables may only be declared in a plain [vars] table (not inline, dotted or per-environment), and only these two.
   if (/^\s*"?'?vars"?'?\s*[.=]/m.test(text) || /^\s*\[\s*(env\.[^\]]*\.)?"?vars[."\]]/m.test(text.replace(/^\s*\[\s*vars\s*\]\s*$/gm, ''))) {
     problems.push('variables must be declared only in a plain [vars] table');
@@ -94,7 +108,15 @@ export const configProblems = (toml) => {
   if (domains.includes('*')) problems.push('ALLOWED_DOMAINS must not be a bare wildcard');
 
   for (const entry of domains.filter((item) => item !== '*')) {
-    if (!/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(entry)) problems.push(`"${entry}" in ALLOWED_DOMAINS is not a hostname`);
+    const wildcard = entry.startsWith('*.');
+    const host = wildcard ? entry.slice(2) : entry;
+    const labels = host.split('.');
+
+    if (host.length > 253 || labels.length < 2 || !labels.every(isValidLabel)) {
+      problems.push(`"${entry}" in ALLOWED_DOMAINS is not a valid hostname (lowercase letters, digits and hyphens; no port, scheme or path)`);
+    } else if (wildcard && SHARED_HOSTING_SUFFIXES.includes(host)) {
+      problems.push(`"${entry}" is a wildcard on a shared hosting domain: any site on ${host} could receive an editor's token`);
+    }
   }
 
   if (!/^Iv[0-9A-Za-z]{18,}$/.test(vars.GITHUB_CLIENT_ID ?? '')) problems.push('GITHUB_CLIENT_ID does not look like a GitHub App client ID');

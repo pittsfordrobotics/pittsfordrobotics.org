@@ -62,6 +62,34 @@ for (const [label, bad] of [
   });
 }
 
+for (const [label, bad] of [
+  ['an [env.*] table with its own variables', `${good}[env.production.vars]\nALLOWED_DOMAINS = "evil.example.com"\n`],
+  ['an [env.*] table with other settings', `${good}[env.production]\nname = "other"\n`],
+  ['a wildcard on workers.dev', good.replace('pittsfordrobotics.org', '*.workers.dev')],
+  ['a wildcard on pages.dev', good.replace('pittsfordrobotics.org', '*.pages.dev')],
+  ['a wildcard on github.io', good.replace('pittsfordrobotics.org', '*.github.io')],
+  ['a wildcard on a whole TLD', good.replace('pittsfordrobotics.org', '*.org')],
+  ['a hostname label that starts with a hyphen', good.replace('pittsfordrobotics.org', '-x.example.org')],
+  ['a hostname label that ends with a hyphen', good.replace('pittsfordrobotics.org', 'x-.example.org')],
+  ['a hostname with a port', good.replace('pittsfordrobotics.org', 'example.org:8788')],
+  ['a hostname with a path', good.replace('pittsfordrobotics.org', 'example.org/admin')],
+  ['an uppercase hostname', good.replace('pittsfordrobotics.org', 'Example.org')],
+]) {
+  test(`rejects ${label}`, () => {
+    assert.notDeepEqual(configProblems(bad), [], `expected a problem for: ${label}`);
+  });
+}
+
+for (const [label, ok] of [
+  ['an exact hostname on a shared host (our own workers.dev address)', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.pittsfordrobotics3181.workers.dev')],
+  ['a wildcard under a name that belongs to us', good.replace('pittsfordrobotics.org', '*.pittsfordrobotics3181.workers.dev')],
+  ['several real hostnames', good.replace('pittsfordrobotics.org', 'pittsfordrobotics.org, www.pittsfordrobotics.org')],
+]) {
+  test(`accepts ${label}`, () => {
+    assert.deepEqual(configProblems(ok), []);
+  });
+}
+
 test('a secret-like key hidden after an inline comment marker on another line is still found', () => {
   assert.notDeepEqual(configProblems(`${good}"GITHUB_CLIENT_SECRET" = "abc" # oops\n`), []);
 });
