@@ -1,6 +1,6 @@
 # Sign-in goes through the login Worker (auth-worker/, deployed separately). It lives on workers.dev until the
-# domain's DNS is on Cloudflare; then switch base_url to https://auth.pittsfordrobotics.org and add that address
-# as a callback URL on the GitHub App (see README, "CMS login").
+# domain's DNS is on Cloudflare. At that point switch base_url to https://auth.pittsfordrobotics.org and REPLACE the
+# GitHub App's callback URL with https://auth.pittsfordrobotics.org/callback (one callback only; see README, step 7).
 backend:
   name: github
   repo: pittsfordrobotics/pittsfordrobotics.org
