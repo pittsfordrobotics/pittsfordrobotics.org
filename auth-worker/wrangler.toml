@@ -7,6 +7,12 @@ compatibility_date = "2026-11-11"
 # Required by `wrangler preview` if preview builds are ever enabled for this Worker (they are not needed).
 previews = { }
 
-# Keep the variables set in the dashboard (GITHUB_CLIENT_ID, ALLOWED_DOMAINS). Without this, every deploy replaces them
-# with whatever is in this file, which would erase them. Secrets are never touched by deploys.
-keep_vars = true
+# Settings that are not secret live here, so changing them takes a reviewed pull request. Every deploy applies them
+# (variables edited in the dashboard are overwritten). Do NOT put GITHUB_CLIENT_SECRET here: it is a Secret set in the
+# Cloudflare dashboard (Settings > Variables and Secrets), which deploys never touch. A test fails if it appears here.
+[vars]
+# Hostnames of the sites allowed to sign in (one or more, comma separated). The Worker refuses all requests if this is
+# empty. When the custom domain goes live, add pittsfordrobotics.org (and remove the workers.dev address later).
+ALLOWED_DOMAINS = "pittsfordrobotics.pittsfordrobotics3181.workers.dev"
+# The GitHub App's Client ID. It is a public identifier (it appears in the sign-in URL), not a secret.
+GITHUB_CLIENT_ID = "Iv23liT4RbFwjZAO65qq"
