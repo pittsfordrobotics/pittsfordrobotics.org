@@ -8,6 +8,10 @@ compatibility_date = "2026-12-01"
 # Previews do not inherit production variables or secrets: set the calendar secret for previews in the dashboard.
 previews = { }
 
+# Keep variables set in the dashboard (for example CALENDAR_CACHE_SECONDS). Without this, every deploy replaces them
+# with what is in this file. Secrets such as CALENDAR_ICS_URL are never touched by deploys.
+keep_vars = true
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

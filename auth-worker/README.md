@@ -6,7 +6,12 @@ from this folder (Workers Builds, Root directory `auth-worker`).
 
 - `src/index.js`: the upstream file, byte for byte. **Do not edit it here.** `UPSTREAM` records the commit and SHA-256 it
   was copied from, and CI fails if they stop matching.
-- `wrangler.toml`: Worker name and entry point. `package.json` pins the Wrangler version used to deploy.
+- `src/worker.js`: **the entry point that is actually deployed.** A short wrapper that refuses every request unless
+  `ALLOWED_DOMAINS` lists at least one hostname (and isn't a bare `*`). Upstream treats an empty list as "allow any
+  site", which would let an attacker's page receive an editor's token; the wrapper makes that fail closed. Tests are in
+  `test/` and run with `npm test` at the repo root.
+- `wrangler.toml`: Worker name and entry point. `keep_vars = true` stops deploys from erasing the variables set in the
+  dashboard. `package.json` pins the Wrangler version used to deploy.
 
 ## What it does (reviewed 2026-12-15)
 
@@ -20,7 +25,7 @@ served from a hostname in `ALLOWED_DOMAINS`**. It stores nothing and contacts on
 |---|---|---|
 | `GITHUB_CLIENT_ID` | Text | The GitHub App's Client ID |
 | `GITHUB_CLIENT_SECRET` | **Secret** | A client secret generated for the GitHub App |
-| `ALLOWED_DOMAINS` | Text | Comma-separated hostnames of the site serving `/admin`, e.g. `pittsfordrobotics.org` |
+| `ALLOWED_DOMAINS` | Text | **Required.** Comma-separated hostnames of the site serving `/admin`, e.g. `pittsfordrobotics.org`. Without it, sign-in is refused. |
 
 ## Updating the vendored copy
 

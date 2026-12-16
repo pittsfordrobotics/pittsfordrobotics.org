@@ -193,8 +193,9 @@ Until DNS is on Cloudflare, use the Worker's `workers.dev` address; switch to `a
 2. **Register the GitHub App** (org owner). Open
    `https://github.com/organizations/pittsfordrobotics/settings/apps/new?name=Pittsford+Robotics+CMS+Login&url=https://github.com/pittsfordrobotics/pittsfordrobotics.org&webhook_active=false&contents=write&pull_requests=write`
    and then check each field:
-   - Callback URL: `https://sveltia-cms-auth.<account-subdomain>.workers.dev/callback` (an app can have several; add the
-     custom-domain one later).
+   - Callback URL: `https://sveltia-cms-auth.<account-subdomain>.workers.dev/callback`. Keep **only one** callback URL
+     at a time: the Worker does not tell GitHub where to return, so GitHub uses the first one listed, and it must be on the
+     same address that started the sign-in (the anti-forgery cookie is set on that address).
    - **Expire user authorization tokens: checked.** Request user authorization during installation: unchecked.
      Device flow: unchecked. Webhook active: unchecked.
    - Permissions: Contents read/write, Pull requests read/write, Metadata read-only, **Workflows: no access**.
@@ -210,9 +211,11 @@ Until DNS is on Cloudflare, use the Worker's `workers.dev` address; switch to `a
 6. **Test** at `https://<site>/admin/`: Sign in with GitHub, edit something, and confirm the draft pull request, the CI check,
    the approval by a second person and the publish. Then change `/admin/*` in `public/_headers` from
    `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` once the console shows no violations.
-7. **When the domain is on Cloudflare:** add the custom domain `auth.pittsfordrobotics.org` to the sign-in Worker, add
-   `https://auth.pittsfordrobotics.org/callback` as a second callback URL on the GitHub App, set `base_url` in
-   `public/admin/config.yml` to `https://auth.pittsfordrobotics.org`, and add `pittsfordrobotics.org` to `ALLOWED_DOMAINS`.
+7. **When the domain is on Cloudflare:** add the custom domain `auth.pittsfordrobotics.org` to the sign-in Worker, then
+   *replace* the GitHub App's callback URL with `https://auth.pittsfordrobotics.org/callback` (don't just add a second one;
+   the first one wins, and a callback on a different address than the one that started sign-in fails with
+   `CSRF_DETECTED`). In the same change set `base_url` in `public/admin/config.yml` to `https://auth.pittsfordrobotics.org`
+   and add `pittsfordrobotics.org` to `ALLOWED_DOMAINS`. Merge and deploy together so sign-in isn't broken in between.
 
 If some editors can't have GitHub accounts, upstream's [Sveltia CMS Additions](https://sveltiacms.app/en/docs/additions)
 adds sign-in with a username and password. That is a heavier service (its own database); see upstream's migration notes

@@ -10,7 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --test 'test/*.test.ts'",
+    "test": "node --test 'test/*.test.ts' 'auth-worker/test/*.test.js'",
     "preview:live": "npm run build && wrangler dev --port 8788",
     "deploy": "npm run build && wrangler deploy",
     "check": "astro check"
