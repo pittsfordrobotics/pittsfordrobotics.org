@@ -1,5 +1,5 @@
 ---
-title: We Are Pittsford Roboticskk
+title: We Are Pittsford Robotics
 description: Pittsford Panthers Robotics, FIRST Robotics Team 3181 in Pittsford, New York. Hands-on STEM, art and media, and business experience for students, from building robots to community outreach.
 subtitle: 'We are FIRST Team #3181 based in Pittsford, New York. We give students the opportunity to explore STEM, Art & Media, and Business with hands-on experiences and competitions.'
 hero: ''
